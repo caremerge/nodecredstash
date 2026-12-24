@@ -40,6 +40,10 @@ module.exports = {
   },
 
   b64decode(string) {
+    // On Node < 6, new Buffer(number, 'base64') allocates that many bytes.
+    if (typeof string !== 'string' || string.length > defaults.MAX_B64_LENGTH) {
+      throw new TypeError('Expected a base64 encoded string');
+    }
     return new Buffer(string, 'base64');
   },
 

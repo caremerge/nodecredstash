@@ -84,6 +84,17 @@ describe('decrypter', () => {
         e.message.should.contain('does not match stored HMAC');
       }
     });
+
+    it('rejects numeric contents before checking the HMAC', () => {
+      const stash = {
+        name: 'item',
+        hmac: encryptedItem.hmacSha256,
+        contents: 1024 * 1024,
+      };
+
+      expect(() => decrypt(stash, encryptedItem.kms))
+        .to.throw(TypeError, 'Expected a base64 encoded string');
+    });
   });
 
   describe('#decryptAes', () => {
@@ -94,6 +105,11 @@ describe('decrypter', () => {
       const encrypted = decryptAes(credstashItem.kms.Plaintext.slice(0, 32),
         credstashItem.contents);
       encrypted.should.equal(credstashItem.plainText);
+    });
+
+    it('rejects numeric contents', () => {
+      expect(() => decryptAes(credstashItem.kms.Plaintext.slice(0, 32), 1024 * 1024))
+        .to.throw(TypeError, 'Expected a base64 encoded string');
     });
   });
 });
