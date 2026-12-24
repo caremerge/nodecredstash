@@ -257,7 +257,7 @@ module.exports = function (mainConfig) {
 
     getAllSecrets(opts) {
       const options = Object.assign({}, opts);
-      const version = options.version;
+      const version = utils.sanitizeVersion(options.version);
       const context = options.context;
 
       const unOrdered = {};
@@ -266,7 +266,7 @@ module.exports = function (mainConfig) {
           const position = {};
           const filtered = [];
           secrets
-            .filter(secret => secret.version == (version || secret.version))
+            .filter(secret => version === undefined || secret.version === version)
             .forEach((next) => {
               position[next.name] = position[next.name] ?
                 position[next.name] : filtered.push(next);
