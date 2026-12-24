@@ -4,6 +4,7 @@
 
 require('../../test/setup');
 const utils = require('../utils');
+const defaults = require('../../defaults');
 
 function fisherYates(arrayArg) {
   const array = arrayArg;
@@ -135,6 +136,30 @@ describe('utils', () => {
       return utils.asPromise({}, fn)
         .then(res => expect(res).to.not.exist)
         .catch(err => err.message.should.equal('Error'));
+    });
+  });
+
+  describe('#b64decode', () => {
+    it('decodes a base64 string', () => {
+      utils.b64decode('aGVsbG8=').toString().should.equal('hello');
+    });
+
+    [1024 * 1024, -1, { length: 1024 * 1024 }, [1, 2, 3], undefined].forEach((value) => {
+      it(`rejects ${JSON.stringify(value)} instead of using it as a buffer size`, () => {
+        expect(() => utils.b64decode(value)).to.throw(TypeError, 'Expected a base64 encoded string');
+      });
+    });
+
+    it('rejects a string longer than a DynamoDB item', () => {
+      const value = 'A'.repeat(defaults.MAX_B64_LENGTH + 4);
+      expect(() => utils.b64decode(value)).to.throw(TypeError, 'Expected a base64 encoded string');
+    });
+  });
+
+  describe('#calculateHmac', () => {
+    it('rejects numeric contents', () => {
+      expect(() => utils.calculateHmac('SHA256', new Buffer(32), 1024 * 1024))
+        .to.throw(TypeError, 'Expected a base64 encoded string');
     });
   });
 

@@ -492,6 +492,33 @@ describe('index', () => {
         allVersions[0].secret.should.equal(rawItem.plainText);
       });
     });
+
+    it('should reject a version whose key is not a string', () => {
+      const rawItem = encryption.credstashKey;
+
+      AWS.mock('DynamoDB.DocumentClient', 'query', (params, cb) => {
+        cb(undefined, {
+          Items: [
+            {
+              version: '0000000000000000006',
+              contents: rawItem.contents,
+              key: 1024 * 1024,
+              hmac: rawItem.hmac,
+            },
+          ],
+        });
+      });
+      AWS.mock('KMS', 'decrypt', (params, cb) => cb(undefined, rawItem.kms));
+
+      const credentials = defCredstash();
+      return credentials.getAllVersions({ name: 'name' })
+        .then(() => {
+          throw new Error('Error');
+        })
+        .catch((err) => {
+          err.message.should.contain('Expected a base64 encoded string');
+        });
+    });
   });
 
   describe('#getSecret', () => {
@@ -722,6 +749,29 @@ describe('index', () => {
           expect(err.message).to.exist;
           err.message.should.contain('Decryption error');
         });
+    });
+
+    ['key', 'contents'].forEach((attribute) => {
+      it(`should reject a secret whose ${attribute} is not a string`, () => {
+        const rawItem = encryption.credstashKey;
+        const Item = {
+          contents: rawItem.contents,
+          hmac: rawItem.hmac,
+          key: rawItem.key,
+        };
+        Item[attribute] = 1024 * 1024;
+        AWS.mock('DynamoDB.DocumentClient', 'get', (params, cb) => cb(undefined, { Item }));
+        AWS.mock('KMS', 'decrypt', (params, cb) => cb(undefined, rawItem.kms));
+
+        const credentials = defCredstash();
+        return credentials.getSecret({ name: 'name', version: 'version1' })
+          .then(() => {
+            throw new Error('Error');
+          })
+          .catch((err) => {
+            err.message.should.contain('Expected a base64 encoded string');
+          });
+      });
     });
   });
 
