@@ -929,6 +929,50 @@ describe('index', () => {
           res[item3.name].should.equal(item3.plainText);
         });
     });
+
+    describe('with a version', () => {
+      function addVersion(version, plainText) {
+        const item = Object.assign({}, item1, { version });
+        const encrypted = encrypter.encrypt(undefined, plainText, item.kms);
+        item.contents = encrypted.contents;
+        item.hmac = encrypted.hmac;
+        addItem(item);
+      }
+
+      beforeEach(() => {
+        addVersion('1e0', 'Version 1e0 plaintext');
+        addVersion('01', 'Version 01 plaintext');
+        addVersion(' 1', 'Version space 1 plaintext');
+        addVersion('0000000000000000002', 'Version 2 plaintext');
+      });
+
+      it('should return the padded version for a numeric version', () => {
+        const credstash = defCredstash();
+        return credstash.getAllSecrets({ version: 1 })
+          .then((res) => {
+            Object.keys(res).length.should.equal(2);
+            res[item1.name].should.equal(item1.plainText);
+            res[item2.name].should.equal(item2.plainText);
+          });
+      });
+
+      it('should only match the exact version string', () => {
+        const credstash = defCredstash();
+        return credstash.getAllSecrets({ version: '1e0' })
+          .then((res) => {
+            Object.keys(res).should.deep.equal([item1.name]);
+            res[item1.name].should.equal('Version 1e0 plaintext');
+          });
+      });
+
+      it('should not match a version that only loosely equals the stored one', () => {
+        const credstash = defCredstash();
+        return credstash.getAllSecrets({ version: '1' })
+          .then((res) => {
+            res.should.deep.equal({});
+          });
+      });
+    });
   });
 
   describe('#createDdbTable', () => {
